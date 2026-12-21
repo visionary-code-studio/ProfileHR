@@ -18,7 +18,7 @@ test('revoked and transferred keys fail; active keys cannot administer billing o
 });
 test('production rejects local reset mode and plaintext origin',()=>{
  const values={NODE_ENV:'production',DATABASE_URL:'test',JWT_SECRET:'fixture-long-secret-12345678901234567890',WEB_ORIGIN:'https://example.com',PASSWORD_RESET_LOCAL_LINK:'false'};const env=k=>values[k]||'';
- assert.doesNotThrow(()=>validateRuntime(env));values.PASSWORD_RESET_LOCAL_LINK='true';assert.throws(()=>validateRuntime(env));values.PASSWORD_RESET_LOCAL_LINK='false';values.WEB_ORIGIN='http://example.com';assert.throws(()=>validateRuntime(env));
+ assert.doesNotThrow(()=>validateRuntime(env));values.PASSWORD_RESET_LOCAL_LINK='true';assert.throws(()=>validateRuntime(env));values.PASSWORD_RESET_LOCAL_LINK='false';values.WEB_ORIGIN='http://example.com';assert.throws(()=>validateRuntime(env));values.WEB_ORIGIN='';assert.throws(()=>validateRuntime(env),/WEB_ORIGIN must be set/);
 });
 test('cookie sessions enforce write origin and remain usable for same-origin requests',async()=>{
  const previous=process.env.JWT_SECRET,origin=process.env.WEB_ORIGIN;process.env.JWT_SECRET='test-only-session-secret-at-least-32-characters';process.env.WEB_ORIGIN='https://example.com';

@@ -3,7 +3,7 @@ services:
     name: profilehr-business
     runtime: node
     region: singapore
-    plan: starter
+    plan: free
     rootDir: server
     buildCommand: npm ci --omit=dev && npx prisma generate
     preDeployCommand: npx prisma migrate deploy
@@ -28,8 +28,6 @@ services:
           property: connectionString
       - key: JWT_SECRET
         generateValue: true
-      - key: WEB_ORIGIN
-        value: https://profilehr-business.onrender.com
       - key: CANDIDATE_RETENTION_DAYS
         value: "180"
       - key: PASSWORD_RESET_LOCAL_LINK
@@ -63,28 +61,9 @@ services:
       - key: GITHUB_API_TOKEN
         sync: false
 
-  - type: cron
-    name: profilehr-retention-cleanup
-    runtime: node
-    region: singapore
-    plan: starter
-    schedule: "15 2 * * *"
-    rootDir: server
-    buildCommand: npm ci --omit=dev && npx prisma generate
-    startCommand: npm run retention:prune
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: DATABASE_URL
-        fromDatabase:
-          name: profilehr-postgres
-          property: connectionString
-      - key: CANDIDATE_RETENTION_DAYS
-        value: "180"
-
 databases:
   - name: profilehr-postgres
     databaseName: profilehr
     user: profilehr
-    plan: basic-256mb
+    plan: free
     region: singapore
