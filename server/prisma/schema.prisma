@@ -1,0 +1,243 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TeamRole {
+  OWNER
+  ADMIN
+  RECRUITER
+}
+
+enum ConsentRequestStatus {
+  OPEN
+  SUBMITTED
+  EXPIRED
+  REVOKED
+}
+
+enum SubscriptionStatus {
+  CREATED
+  AUTHENTICATED
+  ACTIVE
+  PENDING
+  HALTED
+  CANCELLED
+  PAUSED
+  COMPLETED
+  EXPIRED
+}
+
+model User {
+  id                 String   @id @default(uuid())
+  name               String
+  email              String   @unique
+  passwordHash       String
+  sessionVersion     Int @default(0)
+  organizationId     String?
+  role               TeamRole @default(OWNER)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  organization       Organization? @relation("OrganizationMembers", fields: [organizationId], references: [id], onDelete: Cascade)
+  ownedOrganization Organization? @relation("OrganizationOwner")
+  apiKeys            ApiKey[]
+  consentRequests    ConsentRequest[]
+  candidatesCreated  Candidate[]
+  teamInvitesCreated TeamInvite[]
+  passwordResetTokens PasswordResetToken[]
+
+  @@index([organizationId])
+}
+
+model Organization {
+  id           String   @id @default(uuid())
+  name         String
+  ownerId      String   @unique
+  createdAt    DateTime @default(now())
+  owner        User     @relation("OrganizationOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members      User[]   @relation("OrganizationMembers")
+  subscriptions Subscription[]
+  usage        UsageCounter[]
+  consentRequests ConsentRequest[]
+  candidates   Candidate[]
+  apiKeys      ApiKey[]
+  teamInvites  TeamInvite[]
+  reports      Report[]
+  payments     PaymentRecord[]
+}
+
+model ApiKey {
+  id             String   @id @default(uuid())
+  organizationId String
+  userId         String
+  keyHash        String   @unique
+  label          String   @default("Chrome extension")
+  lastUsedAt     DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+}
+
+model ConsentRequest {
+  id               String @id @default(uuid())
+  organizationId   String
+  createdByUserId  String
+  tokenHash        String @unique
+  candidateName    String?
+  candidateEmail   String?
+  status           ConsentRequestStatus @default(OPEN)
+  expiresAt        DateTime
+  submittedAt      DateTime?
+  consentTextVersion String?
+  consentStatement  String?
+  createdAt        DateTime @default(now())
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy        User @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+  candidate        Candidate?
+
+  @@index([organizationId, createdAt])
+  @@index([expiresAt, status])
+}
+
+model Candidate {
+  id                 String   @id @default(uuid())
+  organizationId     String
+  createdByUserId    String
+  consentRequestId   String   @unique
+  name               String
+  email              String?
+  headline            String?
+  location            String?
+  about               String?
+  experienceText      String?
+  linkedinUrl         String?
+  linkedinFollowers   Int?
+  linkedinConnections Int?
+  linkedinPostRecency String?
+  linkedinLastPostAt  DateTime?
+  linkedinSkills      String[] @default([])
+  githubUsername      String?
+  consentAt           DateTime
+  consentTextVersion  String
+  retentionUntil      DateTime
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  organization        Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy           User @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+  consentRequest      ConsentRequest @relation(fields: [consentRequestId], references: [id], onDelete: Cascade)
+  reports             Report[]
+
+  @@index([organizationId, createdAt])
+  @@index([retentionUntil])
+  @@index([githubUsername])
+}
+
+model Report {
+  id             String   @id @default(uuid())
+  organizationId String
+  candidateId    String?
+  source         String   @default("github")
+  sourceUrl      String?
+  createdByUserId String?
+  requestKey     String?
+  requestHash    String?
+  retentionUntil DateTime?
+  reportData     Json
+  createdAt      DateTime @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  candidate      Candidate? @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([candidateId, createdAt])
+  @@unique([organizationId, requestKey])
+  @@index([retentionUntil])
+}
+
+model Subscription {
+  id                    String @id @default(uuid())
+  organizationId        String
+  razorpaySubscriptionId String @unique
+  planKey               String
+  status                SubscriptionStatus @default(CREATED)
+  currentStart          DateTime?
+  currentEnd            DateTime?
+  cancelAtCycleEnd       Boolean @default(false)
+  lastWebhookAt          DateTime?
+  checkoutUrl            String?
+  pendingPlanKey         String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  organization          Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+}
+
+model UsageCounter {
+  id             String @id @default(uuid())
+  organizationId String
+  year           Int
+  month          Int
+  reportsUsed    Int @default(0)
+  updatedAt      DateTime @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, year, month])
+}
+
+model TeamInvite {
+  id               String @id @default(uuid())
+  organizationId   String
+  createdByUserId  String
+  email            String
+  role             TeamRole @default(RECRUITER)
+  tokenHash        String @unique
+  expiresAt        DateTime
+  acceptedAt       DateTime?
+  createdAt        DateTime @default(now())
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy        User @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, email])
+}
+
+model WebhookEvent {
+  id          String @id @default(uuid())
+  eventKey    String @unique
+  eventType   String
+  receivedAt  DateTime @default(now())
+}
+
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt])
+  @@index([expiresAt])
+}
+
+
+model PaymentRecord {
+  id             String @id @default(uuid())
+  organizationId String
+  providerId     String @unique
+  subscriptionId String
+  amountPaise    Int
+  currency       String
+  status         String
+  recordedAt     DateTime @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  @@index([organizationId, recordedAt])
+}

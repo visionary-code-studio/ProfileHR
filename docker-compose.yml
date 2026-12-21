@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: profilehr
+      POSTGRES_PASSWORD: local_profilehr_password_change_me
+      POSTGRES_DB: profilehr
+    volumes:
+      - profilehr_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U profilehr -d profilehr"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  app:
+    build: ./server
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - ./server/.env
+    environment:
+      NODE_ENV: development
+      PORT: 4000
+      DATABASE_URL: postgresql://profilehr:local_profilehr_password_change_me@db:5432/profilehr?schema=public
+      WEB_ORIGIN: http://localhost:4000
+      PASSWORD_RESET_LOCAL_LINK: "true" # Local development only; do not enable on public deployments.
+    ports:
+      - "127.0.0.1:4000:4000"
+volumes:
+  profilehr_pgdata:
+    name: ${PROFILEHR_DB_VOLUME:-profilehr_v220_pgdata}

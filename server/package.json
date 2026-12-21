@@ -1,0 +1,33 @@
+{
+  "name": "profilehr-business-server",
+  "version": "2.3.0",
+  "private": true,
+  "description": "ProfileHR India subscription SaaS backend and web portal",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate deploy",
+    "prisma:dev": "prisma migrate dev",
+    "retention:prune": "node scripts/prune-expired.js",
+    "test": "node --test",
+    "billing:sync": "node scripts/reconcile-billing.js",
+    "preview:demo": "node scripts/preview-demo.js"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.0",
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.1",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "prisma": "^6.19.0",
+    "nodemailer": "^10.5.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

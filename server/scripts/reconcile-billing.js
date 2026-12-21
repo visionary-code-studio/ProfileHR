@@ -1,0 +1,3 @@
+require('dotenv').config();
+const {prisma}=require('../src/store');const {plans,env}=require('../src/config');const billing=require('../src/billing').createBilling({prisma,plans,env});
+(async()=>{const rows=await prisma.subscription.findMany({distinct:['organizationId'],select:{organizationId:true}});let succeeded=0,failed=0;for(const row of rows){try{await billing.reconcile(row.organizationId);succeeded++;}catch{failed++;}}console.log(JSON.stringify({succeeded,failed}));if(failed)process.exitCode=1;})().catch(()=>{console.error('Billing reconciliation failed.');process.exitCode=1;}).finally(()=>prisma.$disconnect());
